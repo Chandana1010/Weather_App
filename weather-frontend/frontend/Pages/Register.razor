@@ -1,0 +1,85 @@
+﻿@page "/register"
+@inject SupabaseAuthService AuthService
+@inject NavigationManager Nav
+
+<div class="login-background">
+    <MudContainer MaxWidth="MaxWidth.False" Class="d-flex align-center justify-center" Style="height: 92vh;">
+        <MudPaper Elevation="6"
+                  Class="d-flex flex-row rounded-xl overflow-hidden"
+                  Style="width: 90%; height: 85vh; background-color: white; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+
+            <!-- Left: Illustration -->
+            <MudPaper Class="d-flex flex-column align-center justify-center p-6"
+                      Style="width: 55%; background-color: #f9fafb;">
+                <img src="images/Sign up-pana (1).svg"
+                     alt="Register Illustration"
+                     style="width: 95%; max-height: 80vh;" />
+                <MudText Typo="Typo.caption" Align="Align.Center" Class="mt-2">
+                    <a href="https://storyset.com/" target="_blank"
+                       style="text-decoration: none; color: #607d8b;">
+                       
+                    </a>
+                </MudText>
+            </MudPaper>
+
+            <!-- Right: Register Form -->
+            <MudCardContent Class="p-8 d-flex flex-column justify-center slide-fade-in"
+                            Style="width: 45%; background-color: #ffffff;">
+                <MudText Typo="Typo.h4" Class="text-center mb-2" Color="Color.Primary">Create an Account 📝</MudText>
+                <MudText Typo="Typo.subtitle2" Class="text-center mb-4">Start your journey with us</MudText>
+
+                <MudTextField @bind-Value="username"
+                              Label="Username"
+                              Variant="Variant.Outlined"
+                              Class="mb-4 large-input"
+                              Style="border-radius: 12px;"
+                              FullWidth="true" />
+
+                <MudTextField @bind-Value="email"
+                              Label="Email"
+                              Variant="Variant.Outlined"
+                              Class="mb-4 large-input"
+                              Style="border-radius: 12px;"
+                              FullWidth="true" />
+
+                <MudTextField @bind-Value="password"
+                              Label="Password"
+                              Variant="Variant.Outlined"
+                              InputType="InputType.Password"
+                              Class="mb-4 large-input"
+                              Style="border-radius: 12px;"
+                              FullWidth="true" />
+
+                <MudButton OnClick="HandleRegister"
+                           Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           FullWidth="true"
+                           Class="animated-button mt-2"
+                           Style="border-radius: 10px; padding: 14px 0;">
+                    Register
+                </MudButton>
+
+                <MudText Typo="Typo.caption" Align="Align.Center" Class="mt-4">
+                    Already have an account? <MudLink Href="/login">Login here</MudLink>
+                </MudText>
+            </MudCardContent>
+        </MudPaper>
+    </MudContainer>
+</div>
+
+@code {
+    private string email = "", password = "", username = "";
+
+    private async Task HandleRegister()
+    {
+        var result = await AuthService.Register(email, password, username);
+        if (result)
+        {
+            Nav.NavigateTo("/login");
+        }
+        else
+        {
+            Console.WriteLine("Registration failed");
+        }
+    }
+}

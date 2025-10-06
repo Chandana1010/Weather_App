@@ -1,0 +1,11 @@
+wwwroot\css\app.css
+wwwroot\css\bootstrap\bootstrap.min.css
+wwwroot\css\bootstrap\bootstrap.min.css.map
+wwwroot\favicon.png
+wwwroot\icon-192.png
+wwwroot\images\Computer login.svg
+wwwroot\images\Sign up-pana (1).svg
+wwwroot\images\space.png
+wwwroot\images\Weather-pana.svg
+wwwroot\index.html
+wwwroot\sample-data\weather.json

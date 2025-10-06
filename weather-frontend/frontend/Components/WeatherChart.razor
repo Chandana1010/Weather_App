@@ -1,0 +1,130 @@
+﻿@using Frontend.Models
+@using Plotly.Blazor
+@using Plotly.Blazor.Traces
+@using Plotly.Blazor.Traces.BarLib
+@using Plotly.Blazor.LayoutLib
+@using Plotly.Blazor.LayoutLib.XAxisLib
+@using Plotly.Blazor.LayoutLib.YAxisLib
+@using Microsoft.AspNetCore.Components
+@namespace Frontend.Components
+@inject IJSRuntime JSRuntime
+
+@if (HourlyData == null || !HourlyData.Any())
+{
+    <div style="color: #ff6d6d; font-size: 14px;">No data available for chart.</div>
+}
+else
+{
+    <div style="padding: 16px; margin-bottom: 16px; background: #fff; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <h3 style="margin-bottom: 8px;">Hourly Weather Chart</h3>
+        <PlotlyChart style="height: 400px; width: 100%;" Config="@config" Layout="@chartLayout" Data="@traces" @ref="chart" />
+    </div>
+}
+
+@code {
+    [Parameter]
+    public List<HourlyForecast> HourlyData { get; set; } = new();
+
+    private PlotlyChart chart = default!;
+    private Config config = new();
+    private Layout chartLayout = new();
+    private IList<ITrace> traces = new List<ITrace>();
+
+    protected override void OnInitialized()
+    {
+        config = new Config
+        {
+            Responsive = true,
+            DisplayModeBar = Plotly.Blazor.ConfigLib.DisplayModeBarEnum.False
+        };
+
+        chartLayout = new Layout
+        {
+            Title = new Plotly.Blazor.LayoutLib.Title { Text = "Hourly Weather Forecast" },
+            XAxis = new List<XAxis>
+            {
+                new XAxis
+                {
+                    Title = new Plotly.Blazor.LayoutLib.XAxisLib.Title { Text = "Time" },
+                    TickFont = new Plotly.Blazor.LayoutLib.XAxisLib.TickFont { Size = 11 },
+                    TickAngle = -45 // ✅ Corrected property name
+                }
+            },
+            YAxis = new List<YAxis>
+            {
+                new YAxis
+                {
+                    Title = new Plotly.Blazor.LayoutLib.YAxisLib.Title { Text = "Value" }
+                }
+            },
+            ShowLegend = true,
+            Margin = new Plotly.Blazor.LayoutLib.Margin { L = 50, R = 50, T = 50, B = 90 }
+        };
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (HourlyData == null || !HourlyData.Any())
+            return;
+
+        var first12 = HourlyData.Take(12).ToList();
+
+        // ✅ Unambiguous labels to avoid overlap (date + time)
+        var labels = first12.Select(h => h.Time.ToString("dd MMM hh tt")).Cast<object>().ToList();
+
+        var temperatureData = first12.Select(h => Sanitize(h.Temperature)).Cast<object>().ToList();
+        var humidityData = first12.Select(h => Sanitize(h.Humidity)).Cast<object>().ToList();
+        var windSpeedData = first12.Select(h => Sanitize(h.WindSpeed)).Cast<object>().ToList();
+
+        traces.Clear();
+
+        traces.Add(new Plotly.Blazor.Traces.Bar
+        {
+            Name = "Temperature (°C)",
+            X = labels,
+            Y = temperatureData,
+            Marker = new Marker { Color = "#FF6384" }
+        });
+
+        traces.Add(new Plotly.Blazor.Traces.Bar
+        {
+            Name = "Humidity (%)",
+            X = labels,
+            Y = humidityData,
+            Marker = new Marker { Color = "#36A2EB" }
+        });
+
+        traces.Add(new Plotly.Blazor.Traces.Bar
+        {
+            Name = "Wind Speed (km/h)",
+            X = labels,
+            Y = windSpeedData,
+            Marker = new Marker { Color = "#FFA500" }
+        });
+    }
+
+    private double Sanitize(double value)
+    {
+        return (double.IsNaN(value) || double.IsInfinity(value)) ? 0 : value;
+    }
+}
+<style>
+    .plotly-chart-wrapper {
+        background-color: #ffffff;
+        border-radius: 20px;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+        border: 1px solid #e0e0e0;
+        padding: 24px 32px;
+        margin: 40px auto;
+        max-width: 1300px;
+        overflow-x: auto; /* 👈 Optional for small screen horizontal scroll */
+    }
+
+        .plotly-chart-wrapper h3 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            text-align: center;
+            color: #000000;
+        }
+</style>

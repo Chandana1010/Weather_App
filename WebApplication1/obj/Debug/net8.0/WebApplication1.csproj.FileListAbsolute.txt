@@ -1,0 +1,68 @@
+D:\new app\WebApplication1\bin\Debug\net8.0\appsettings.Development.json
+D:\new app\WebApplication1\bin\Debug\net8.0\appsettings.json
+D:\new app\WebApplication1\bin\Debug\net8.0\WebApplication1.staticwebassets.endpoints.json
+D:\new app\WebApplication1\bin\Debug\net8.0\WebApplication1.exe
+D:\new app\WebApplication1\bin\Debug\net8.0\WebApplication1.deps.json
+D:\new app\WebApplication1\bin\Debug\net8.0\WebApplication1.runtimeconfig.json
+D:\new app\WebApplication1\bin\Debug\net8.0\WebApplication1.dll
+D:\new app\WebApplication1\bin\Debug\net8.0\WebApplication1.pdb
+D:\new app\WebApplication1\bin\Debug\net8.0\Microsoft.OpenApi.dll
+D:\new app\WebApplication1\bin\Debug\net8.0\Swashbuckle.AspNetCore.Swagger.dll
+D:\new app\WebApplication1\bin\Debug\net8.0\Swashbuckle.AspNetCore.SwaggerGen.dll
+D:\new app\WebApplication1\bin\Debug\net8.0\Swashbuckle.AspNetCore.SwaggerUI.dll
+D:\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.csproj.AssemblyReference.cache
+D:\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.GeneratedMSBuildEditorConfig.editorconfig
+D:\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.AssemblyInfoInputs.cache
+D:\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.AssemblyInfo.cs
+D:\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.csproj.CoreCompileInputs.cache
+D:\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.MvcApplicationPartsAssemblyInfo.cs
+D:\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.MvcApplicationPartsAssemblyInfo.cache
+D:\new app\WebApplication1\obj\Debug\net8.0\scopedcss\bundle\WebApplication1.styles.css
+D:\new app\WebApplication1\obj\Debug\net8.0\staticwebassets.build.json
+D:\new app\WebApplication1\obj\Debug\net8.0\staticwebassets.build.json.cache
+D:\new app\WebApplication1\obj\Debug\net8.0\staticwebassets.development.json
+D:\new app\WebApplication1\obj\Debug\net8.0\staticwebassets.build.endpoints.json
+D:\new app\WebApplication1\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt
+D:\new app\WebApplication1\obj\Debug\net8.0\WebAppli.7D14BD69.Up2Date
+D:\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.dll
+D:\new app\WebApplication1\obj\Debug\net8.0\refint\WebApplication1.dll
+D:\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.pdb
+D:\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.genruntimeconfig.cache
+D:\new app\WebApplication1\obj\Debug\net8.0\ref\WebApplication1.dll
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\appsettings.Development.json
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\appsettings.json
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\WebApplication1.staticwebassets.endpoints.json
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\WebApplication1.exe
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\WebApplication1.deps.json
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\WebApplication1.runtimeconfig.json
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\WebApplication1.dll
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\WebApplication1.pdb
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\DnsClient.dll
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\Microsoft.OpenApi.dll
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\MongoDB.Bson.dll
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\MongoDB.Driver.dll
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\SharpCompress.dll
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\Snappier.dll
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\Swashbuckle.AspNetCore.Swagger.dll
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\Swashbuckle.AspNetCore.SwaggerGen.dll
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\Swashbuckle.AspNetCore.SwaggerUI.dll
+E:\project ww\new app\WebApplication1\bin\Debug\net8.0\ZstdSharp.dll
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.csproj.AssemblyReference.cache
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.GeneratedMSBuildEditorConfig.editorconfig
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.AssemblyInfoInputs.cache
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.AssemblyInfo.cs
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.csproj.CoreCompileInputs.cache
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.MvcApplicationPartsAssemblyInfo.cs
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.MvcApplicationPartsAssemblyInfo.cache
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\scopedcss\bundle\WebApplication1.styles.css
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\staticwebassets.build.json
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\staticwebassets.build.json.cache
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\staticwebassets.development.json
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\staticwebassets.build.endpoints.json
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\WebAppli.7D14BD69.Up2Date
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.dll
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\refint\WebApplication1.dll
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.pdb
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\WebApplication1.genruntimeconfig.cache
+E:\project ww\new app\WebApplication1\obj\Debug\net8.0\ref\WebApplication1.dll

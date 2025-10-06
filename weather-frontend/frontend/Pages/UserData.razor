@@ -1,0 +1,326 @@
+﻿@page "/userdata"
+@using Frontend.Models
+@using Frontend.Services
+@inject SupabaseAuthService SupabaseAuthService
+@inject UserDataService UserDataService
+@inject UnsplashService UnsplashService
+@inject NavigationManager NavigationManager
+@using MudBlazor
+
+<style>
+    html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background-color: white; /* White background covers whole screen */
+        overflow: hidden; /* Prevent scrolling */
+    }
+
+    .user-data-page {
+        height: 100vh; /* Full viewport height */
+        width: 100vw; /* Full viewport width */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: 'Segoe UI', sans-serif;
+        background-color: white; /* Ensures background stays white */
+    }
+
+    /* Main white card */
+    .glass-card {
+        background: #ffffff;
+        padding: 16px;
+        width: 100%;
+        max-width: 1020px;
+        border: 1px solid #e0e0e0;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+    }
+
+    .header-title {
+        text-align: center;
+        margin-bottom: 25px;
+        color: #1976d2;
+        font-weight: bold;
+    }
+
+    /* Tabs */
+    .city-tabs {
+        background-color: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+        padding: 10px;
+    }
+
+    .mud-tabs-header {
+        background-color: transparent !important;
+        justify-content: center;
+        flex-wrap: nowrap !important;
+        overflow-x: hidden !important;
+    }
+
+    .mud-tab {
+        color: #1976d2 !important;
+        font-weight: 500;
+        transition: background-color 0.3s ease;
+    }
+
+        .mud-tab.mud-tab-active {
+            border-bottom: 3px solid #1976d2 !important;
+            background-color: rgba(25, 118, 210, 0.08) !important;
+            border-radius: 8px 8px 0 0;
+        }
+
+    /* Card Grid */
+    .city-grid {
+        margin-top: 20px;
+        gap: 20px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    /* City Card */
+    .city-card {
+        position: relative;
+        height: 220px;
+        width: 100%;
+        background-color: #f5f5f5;
+        border-radius: 14px;
+        overflow: hidden;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        animation: fadeIn 0.5s ease forwards;
+    }
+
+        .city-card:hover {
+            transform: translateY(-6px) scale(1.02);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+        }
+
+        .city-card:active {
+            transform: scale(0.97);
+        }
+
+        .city-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+            filter: brightness(0.9);
+            transition: filter 0.3s ease;
+        }
+
+        .city-card:hover img {
+            filter: brightness(1);
+        }
+
+    /* Overlay */
+    .overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(to top, rgba(0,0,0,0.6), rgba(0,0,0,0.1));
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 15px;
+    }
+
+    /* Text Block */
+    .text-block {
+        color: white;
+        text-shadow: 1px 1px 4px rgba(0,0,0,0.8);
+    }
+
+    /* Delete Button */
+    .delete-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background-color: white;
+        border-radius: 50%;
+        padding: 4px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        transition: transform 0.2s ease;
+    }
+
+        .delete-btn:hover {
+            transform: scale(1.15);
+        }
+
+    /* Loader and Empty State */
+    .loader {
+        margin: 20px auto;
+    }
+
+    .empty-alert {
+        margin-top: 20px;
+        text-align: center;
+    }
+
+    /* Fade-in Animation */
+    @@keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>
+
+<div class="user-data-page">
+    <div class="glass-card">
+        <MudText Typo="Typo.h4" Class="header-title">🌆 My Cities</MudText>
+
+        <MudTabs Rounded="true" Centered="true" Class="city-tabs">
+            <!-- Favourites Tab -->
+            <MudTabPanel Text="Favourites" Icon="@Icons.Material.Filled.Favorite">
+                @if (favourites == null)
+                {
+                    <MudProgressCircular Indeterminate="true" Class="loader" />
+                }
+                else if (!favourites.Any())
+                {
+                    <MudAlert Severity="Severity.Info" Class="empty-alert">No favourites yet.</MudAlert>
+                }
+                else
+                {
+                    <MudGrid Class="city-grid">
+                        @foreach (var fav in favourites)
+                        {
+                            var imageUrl = cityImageUrls.TryGetValue(fav.City, out var url) ? url : "/images/placeholder.png";
+                            (string Temperature, string Description)? weather =
+                            cityWeather.TryGetValue(fav.City, out var w) ? w : null;
+
+                            <MudItem xs="12" sm="6" md="4" lg="3">
+                                <div class="city-card" @onclick="() => NavigateToWeather(fav.City)">
+                                    <img src="@imageUrl" alt="@fav.City image" />
+                                    <div class="overlay">
+                                        <div class="text-block">
+                                            <MudText Typo="Typo.h6">@fav.City</MudText>
+                                            @if (weather != null)
+                                            {
+                                                <MudText Typo="Typo.caption">@weather?.Temperature°C | @weather?.Description</MudText>
+                                            }
+                                        </div>
+                                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                       Color="Color.Error"
+                                                       Class="delete-btn"
+                                                       OnClick:stopPropagation="true"
+                                                       OnClick="() => RemoveFavourite(fav.City)" />
+                                    </div>
+                                </div>
+                            </MudItem>
+                        }
+                    </MudGrid>
+                }
+            </MudTabPanel>
+
+            <!-- Recent Tab -->
+            <MudTabPanel Text="Recent" Icon="@Icons.Material.Filled.History">
+                @if (searchHistory == null)
+                {
+                    <MudProgressCircular Indeterminate="true" Class="loader" />
+                }
+                else if (!searchHistory.Any())
+                {
+                    <MudAlert Severity="Severity.Info" Class="empty-alert">No recent searches.</MudAlert>
+                }
+                else
+                {
+                    <MudGrid Class="city-grid">
+                        @foreach (var item in searchHistory.OrderByDescending(x => x.SearchedAt).Take(8))
+                        {
+                            var imageUrl = cityImageUrls.TryGetValue(item.City, out var url) ? url : "/images/placeholder.png";
+                            (string Temperature, string Description)? weather =
+                            cityWeather.TryGetValue(item.City, out var w) ? w : null;
+
+                            <MudItem xs="12" sm="6" md="4" lg="3">
+                                <div class="city-card" @onclick="() => NavigateToWeather(item.City)">
+                                    <img src="@imageUrl" alt="@item.City image" />
+                                    <div class="overlay">
+                                        <div class="text-block">
+                                            <MudText Typo="Typo.h6">@item.City</MudText>
+                                            @if (weather != null)
+                                            {
+                                                <MudText Typo="Typo.caption">@weather?.Temperature°C | @weather?.Description</MudText>
+                                            }
+                                        </div>
+                                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                       Color="Color.Error"
+                                                       Class="delete-btn"
+                                                       OnClick:stopPropagation="true"
+                                                       OnClick="() => RemoveRecentSearch(item.City)" />
+                                    </div>
+                                </div>
+                            </MudItem>
+                        }
+                    </MudGrid>
+                }
+            </MudTabPanel>
+        </MudTabs>
+    </div>
+</div>
+
+@code {
+    private List<SearchHistory>? searchHistory;
+    private List<FavouriteCity>? favourites;
+    private Dictionary<string, string> cityImageUrls = new();
+    private Dictionary<string, (string Temperature, string Description)> cityWeather = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await SupabaseAuthService.GetUserAsync();
+        if (user == null) return;
+
+        var email = user.email ?? string.Empty;
+
+        searchHistory = await UserDataService.GetSearchHistoryAsync(email);
+        favourites = await UserDataService.GetFavouriteCitiesAsync(email);
+
+        var allCities = (searchHistory?.Select(x => x.City).Concat(favourites?.Select(f => f.City) ?? [])).Distinct().ToList();
+
+        foreach (var city in allCities)
+        {
+            var imageUrl = await UnsplashService.GetCityImageUrlAsync(city);
+            cityImageUrls[city] = string.IsNullOrWhiteSpace(imageUrl) ? "/images/placeholder.png" : imageUrl;
+
+            var weather = await UserDataService.GetCityWeatherAsync(city);
+            cityWeather[city] = (weather.Temperature.ToString("0.#"), weather.Description);
+        }
+    }
+
+    private void NavigateToWeather(string city) =>
+        NavigationManager.NavigateTo($"/weather?city={Uri.EscapeDataString(city)}");
+
+    private async Task RemoveFavourite(string city)
+    {
+        var user = await SupabaseAuthService.GetUserAsync();
+        if (user == null) return;
+        await UserDataService.RemoveFavouriteCityAsync(user.email ?? "", city);
+        favourites = await UserDataService.GetFavouriteCitiesAsync(user.email ?? "");
+    }
+
+    private async Task RemoveRecentSearch(string city)
+    {
+        var user = await SupabaseAuthService.GetUserAsync();
+        if (user == null) return;
+        await UserDataService.RemoveSearchHistoryAsync(user.email ?? "", city);
+        searchHistory = await UserDataService.GetSearchHistoryAsync(user.email ?? "");
+    }
+}
+ 

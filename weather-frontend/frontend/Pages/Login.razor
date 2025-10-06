@@ -1,0 +1,93 @@
+﻿@page "/login"
+@inject SupabaseAuthService AuthService
+@inject NavigationManager Nav
+@using Frontend.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthStateProvider
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="d-flex align-center justify-center min-vh-100">
+    <MudPaper Elevation="6" Class="d-flex flex-row rounded-xl overflow-hidden" Style="width: 100%; background-color: white;">
+
+        <!-- Left: Illustration -->
+        <MudPaper Class="d-flex flex-column align-center justify-center p-4" Style="width: 90%; background-color: #f9fafb;">
+            <img src="images/Computer login.svg" alt="Login Illustration" style="width: 90%; height: auto;" />
+            <MudText Typo="Typo.caption" Align="Align.Center" Class="mt-2">
+                <a href="https://storyset.com/user" target="_blank" style="text-decoration: none; color: #607d8b;"></a>
+            </MudText>
+        </MudPaper>
+
+        <!-- Right: Login Form -->
+        <MudCardContent Class="p-6 d-flex flex-column justify-center" Style="width: 90%;">
+            <MudText Typo="Typo.h5" Class="text-center mb-2" Color="Color.Primary">Welcome Back</MudText>
+            <MudText Typo="Typo.subtitle2" Class="text-center mb-4">Sign in to your account</MudText>
+
+            <MudTextField @bind-Value="email"
+                          Label="Email"
+                          Variant="Variant.Outlined"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Email"
+                          Class="mb-3"
+                          Style="border-radius: 12px;"
+                          FullWidth="true" />
+
+            <MudTextField @bind-Value="password"
+                          Label="Password"
+                          Variant="Variant.Outlined"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Lock"
+                          InputType="@(_showPassword ? InputType.Text : InputType.Password)"
+                          FullWidth="true"
+                          Style="border-radius: 12px;"
+                          Class="mb-3">
+                <AdornmentContent>
+                    <MudIconButton Icon="@(_showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                                   Edge="Edge.End"
+                                   OnClick="TogglePasswordVisibility"
+                                   Color="Color.Default" />
+                </AdornmentContent>
+            </MudTextField>
+
+            <MudButton OnClick="HandleLogin"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Class="mt-2"
+                       Style="border-radius: 8px;">
+                <MudIcon Icon="@Icons.Material.Filled.Login" Class="mr-1" />
+                Login
+            </MudButton>
+
+            <MudText Typo="Typo.caption" Align="Align.Center" Class="mt-4">
+                Don't have an account?
+                <MudLink Href="/register">Register here</MudLink>
+            </MudText>
+        </MudCardContent>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private string email = "";
+    private string password = "";
+    private bool _showPassword = false;
+
+    private async Task HandleLogin()
+    {
+        var result = await AuthService.Login(email, password);
+        if (result)
+        {
+            // Notify Blazor AuthenticationState that user is logged in
+            if (AuthStateProvider is CustomAuthStateProvider customProvider)
+            {
+                customProvider.NotifyUserAuthentication();
+            }
+
+            Nav.NavigateTo("/weather", forceLoad: true);
+        }
+        else
+        {
+            Console.WriteLine("Login failed");
+        }
+    }
+
+    private void TogglePasswordVisibility() => _showPassword = !_showPassword;
+}

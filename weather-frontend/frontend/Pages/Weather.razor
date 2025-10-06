@@ -1,0 +1,1119 @@
+﻿ @page "/weather"
+@page "/weather/{CityFromQuery}"
+@using Microsoft.AspNetCore.Authorization
+@using Frontend.Models
+@inject HttpClient Http
+@using MudBlazor
+@using Frontend.Components
+@inject Supabase.Client Supabase
+@using Supabase
+@using Frontend.Services
+@inject UserDataService UserDataService
+@inject SupabaseAuthService SupabaseAuthService
+@inject WeatherService WeatherService
+@inject UnsplashService UnsplashService
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+@attribute [Authorize]
+
+<style>
+    html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        position: relative;
+        color: #000000;
+        background-color: #f5f5f5;
+        font-family: 'Roboto', sans-serif;
+    }
+
+    :root {
+        --mud-appbar-height: 0px;
+    }
+
+    .main-container {
+        display: flex;
+        flex-direction: row;
+        width: 100vw;
+        min-height: 100vh;
+        position: relative;
+        z-index: 1;
+    }
+
+    .weather-container {
+        flex: 1;
+        margin-left: 190px;
+        max-width: calc(100vw - 190px);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        color: #000000;
+    }
+
+    .forecasts-container {
+        flex: 0 0 360px;
+        display: flex;
+        justify-content: flex-end;
+        min-height: 100vh;
+        position: relative;
+        z-index: 1;
+        padding: 16px;
+        margin: 0;
+    }
+
+    .combined-forecast-card {
+        position: absolute;
+        right: 0;
+        top: -30px;
+        width: 410px;
+        height: 755px;
+        background: #ffffff;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        border: 1px solid #e0e0e0;
+    }
+
+    .hourly-forecast-section {
+        width: 100%;
+        overflow-x: auto;
+        white-space: nowrap;
+        scroll-behavior: smooth;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 16px;
+        background: #ffffff;
+    }
+
+    .hourly-forecast-section::-webkit-scrollbar {
+        display: none;
+    }
+
+    .daily-forecast-section {
+        width: 100%;
+        height: calc(100% - 200px);
+        overflow-y: auto;
+        scroll-behavior: smooth;
+        -webkit-overflow-scrolling: touch;
+        background: #ffffff;
+    }
+
+    .glass-card {
+        background: #ffffff;
+        padding: 16px;
+        width: 100%;
+        max-width: 1020px;
+        margin-top: -67px;
+        margin-left: -33px;
+        border: 1px solid #e0e0e0;
+    }
+
+    .mud-container {
+        margin-left: 0 !important;
+        padding-left: 0 !important;
+        padding: 16px !important;
+        width: 100% !important;
+    }
+
+    .search-input input {
+        color: #000000 !important;
+    }
+
+    .search-input input::placeholder {
+        color: #666666 !important;
+        opacity: 0.7;
+    }
+
+    .search-button {
+        background-color: #1E90FF !important;
+        color: #ffffff !important;
+        margin-left: 8px !important;
+    }
+
+    .forecast-container {
+        position: relative;
+        top: 0;
+        margin: 0 auto;
+        padding-top: 16px;
+        max-width: 720px;
+        z-index: 10;
+        border-radius: 12px;
+        padding: 2px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        margin: 0;
+        width: 100%;
+        overflow-x: auto;
+        white-space: nowrap;
+        scroll-behavior: smooth;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .forecast-container::-webkit-scrollbar {
+        display: none;
+    }
+
+    .mud-paper.mud-elevation-1.pa-1.hover-forecast-card {
+        text-align: center;
+        align-items: center;
+        display: inline-flex;
+        flex-direction: column;
+        width: 100px;
+        height: 100px;
+        border-radius: 10px;
+        background: #ffffff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        padding: 8px;
+        margin-right: 16px;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        scroll-snap-align: start;
+    }
+
+    .hover-forecast-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    }
+
+    .hover-forecast-card img {
+        width: 40px;
+        height: 40px;
+        margin-bottom: 4px;
+    }
+
+    .hover-forecast-card .mud-text {
+        margin: 0.1rem 0;
+        color: #000000 !important;
+    }
+
+    .daily-forecast-card {
+        padding: 0.75rem;
+        margin-bottom: 0.5rem;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        width: 100%;
+        height: 90px;
+        background: #ffffff;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        box-sizing: border-box;
+    }
+
+    .daily-forecast-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+    }
+
+    .daily-forecast-card:last-child {
+        margin-bottom: 0;
+    }
+
+    .daily-forecast-card .weather-icon {
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
+        margin: 0 0.25rem 0 0.5rem;
+    }
+
+    .daily-forecast-card .forecast-content {
+        flex: 1;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 0 0.25rem 0 0;
+        width: 100%;
+        gap: 0.5rem;
+        box-sizing: border-box;
+    }
+
+    .daily-forecast-card .temp-data {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        min-width: 65px;
+        max-width: 65px;
+        margin: 0 0.25rem;
+    }
+
+    .daily-forecast-card .mud-text {
+        margin: 0.15rem 0;
+        color: #000000 !important;
+        font-size: 0.95rem;
+        line-height: 1.3;
+    }
+
+    .daily-forecast-card .forecast-date {
+        font-size: 1.05rem;
+        font-weight: bold;
+        color: #000000 !important;
+        text-align: left;
+        min-width: 85px;
+        max-width: 85px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .daily-forecast-card .description {
+        font-size: 0.95rem;
+        color: #000000 !important;
+        text-align: left;
+        flex: 1;
+        min-width: 75px;
+        max-width: 95px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .fav-city-card {
+        position: relative;
+        border-radius: 20px;
+        overflow: hidden;
+        cursor: pointer;
+        transition: transform 0.3s ease;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-start;
+        padding: 16px;
+        background-color: #ccc;
+    }
+
+    .fav-city-card:hover {
+        transform: scale(1.04);
+    }
+
+    .fav-city-card-content {
+        color: #000000;
+        text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.8);
+        z-index: 2;
+    }
+
+    .fav-delete-icon {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        opacity: 0;
+        z-index: 3;
+        transition: opacity 0.3s ease;
+    }
+
+    .fav-city-card:hover .fav-delete-icon {
+        opacity: 1;
+    }
+
+    .city-image-container {
+        position: relative;
+        width: 100%;
+        height: 320px;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .city-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .weather-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(0px);
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        color: #ffffff;
+        z-index: 2;
+        border-radius: 12px;
+        height: 325px;
+    }
+
+    .weather-header {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        align-items: flex-start;
+        gap: 12px;
+        flex: 1;
+    }
+
+    .weather-details {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        font-size: 1.1rem;
+        color: #ffffff;
+    }
+
+    .weather-detail {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 1.1rem;
+        color: #ffffff;
+    }
+
+    .city {
+        font-size: 2.5rem;
+        font-weight: 300;
+        margin: 0;
+        color: #ffffff;
+    }
+
+    .temperature {
+        font-size: 3rem;
+        font-weight: 700;
+        margin: 0;
+        color: #ffffff;
+    }
+
+    .description {
+        font-size: 1.5rem;
+        margin: 0;
+        color: #ffffff;
+    }
+
+    .feels-like {
+        font-size: 1.2rem;
+        margin: 0;
+        color: #ffffff;
+    }
+
+    .weather-icon {
+        width: 60px;
+        height: 60px;
+    }
+
+    .mud-icon {
+        font-size: 1.2rem;
+        color: #ffffff;
+    }
+
+    .fav-icon {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        z-index: 4;
+        font-size: 2.5rem;
+        width: 50px;
+        height: 50px;
+        color: #ff0000;
+        opacity: 1;
+    }
+
+    .recommendation-icon {
+        position: absolute;
+        bottom: 20px;
+        right: 20px;
+        z-index: 4;
+        font-size: 2rem;
+        color: #ffffff;
+    }
+
+    .recommendation-text {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        font-size: 1rem;
+        color: #ffffff;
+        position: absolute;
+        bottom: 80px;
+        right: 20px;
+        background: rgba(0, 0, 0, 0.6);
+        padding: 8px 12px;
+        border-radius: 8px;
+        z-index: 3;
+    }
+
+    .recommendation-icon:hover + .recommendation-text {
+        display: flex;
+    }
+
+    .aqi-section {
+        margin-top: 4px;
+        height: auto;
+        min-height: 260px;
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .aqi-content {
+        padding: 6px;
+        border-radius: 10px;
+        background: white;
+        color: black;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        margin-bottom: 4px;
+        min-height: 260px;
+        height: 300px;
+        box-sizing: border-box;
+    }
+
+    .aqi-circle {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        font-weight: bold;
+        color: white;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+
+    .aqi-level {
+        font-size: 1.1rem;
+        color: black;
+        margin-left: 8px;
+        font-weight: 500;
+    }
+
+    .aqi-divider {
+        margin: 4px 0;
+        background-color:white;
+    }
+
+    .aqi-pollutant {
+        font-size: 0.9rem;
+        color: black;
+        line-height: 1.2;
+    }
+
+    .aqi-chart-container {
+        padding: 6px;
+        border-radius: 10px;
+        background: white;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        min-height: 260px;
+        height: 300px;
+        box-sizing: border-box;
+        color: black;
+    }
+
+    @@media (max-width: 600px) {
+        .weather-container {
+            margin-left: 0;
+            max-width: 100%;
+            flex: 0 0 100%;
+            padding: 16px;
+        }
+
+        .forecasts-container {
+            display: none;
+        }
+
+        .city-image-container {
+            height: 350px;
+        }
+
+        .weather-overlay {
+            padding: 16px;
+            flex-direction: column;
+            height: 350px;
+        }
+
+        .weather-header {
+            gap: 8px;
+        }
+
+        .city {
+            font-size: 2rem;
+        }
+
+        .temperature {
+            font-size: 2.2rem;
+        }
+
+        .description {
+            font-size: 1.2rem;
+        }
+
+        .feels-like {
+            font-size: 1rem;
+        }
+
+        .weather-icon {
+            width: 50px;
+            height: 50px;
+        }
+
+        .fav-icon {
+            font-size: 2rem;
+            width: 40px;
+            height: 40px;
+            top: 15px;
+            right: 15px;
+        }
+
+        .weather-details {
+            align-items: flex-start;
+            font-size: 0.9rem;
+            gap: 8px;
+        }
+
+        .weather-detail {
+            font-size: 0.9rem;
+        }
+
+        .recommendation-icon {
+            bottom: 15px;
+            right: 15px;
+            font-size: 1.5rem;
+        }
+
+        .recommendation-text {
+            font-size: 0.9rem;
+            bottom: 60px;
+            right: 15px;
+            padding: 6px 10px;
+        }
+
+        .aqi-section {
+            margin-top: 3px;
+            min-height: 240px;
+        }
+
+        .aqi-content, .aqi-chart-container {
+            padding: 4px;
+            min-height: 240px;
+            height: 300px;
+            box-sizing: border-box;
+        }
+
+        .aqi-circle {
+            width: 60px;
+            height: 60px;
+            font-size: 20px;
+        }
+
+        .aqi-level {
+            font-size: 0.95rem;
+            margin-left: 6px;
+            color: black;
+        }
+
+        .aqi-divider {
+            margin: 3px 0;
+        }
+
+        .aqi-pollutant {
+            font-size: 0.8rem;
+            line-height: 1.1;
+            color: black;
+        }
+    }
+</style>
+
+<!-- Main Container -->
+<div class="main-container mud-main-content">
+    <!-- Weather Container -->
+    <div class="weather-container">
+        <div class="glass-card">
+            <MudContainer Class="mt-0">
+                <!-- Search Bar with °C/°F toggle -->
+                <div style="display: flex; align-items: center; gap: 360px; width: 100%; max-width: 980px; padding: 10px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <MudTextField @bind-Value="city"
+                                      Placeholder="Search city..."
+                                      Adornment="Adornment.End"
+                                      AdornmentIcon="@Icons.Material.Filled.Search"
+                                      AdornmentAriaLabel="Search city"
+                                      OnAdornmentClick="SearchCity"
+                                      Variant="Variant.Text"
+                                      Style="width: 100%; max-width: 420px; height: 48px; font-size: 16px;"
+                                      Class="search-input" />
+                        <MudButton OnClick="SearchCity"
+                                   Variant="Variant.Filled"
+                                   StartIcon="@Icons.Material.Filled.Search"
+                                   Class="search-button">
+                            GO
+                        </MudButton>
+                    </div>
+                    <div class="toggle-container">
+                        <MudSwitch T="bool"
+                                   @bind-Value="isFahrenheit"
+                                   Color="Color.Primary"
+                                   Class="toggle-switch"
+                                   Label="°F" />
+                    </div>
+                </div>
+
+                @if (isLoading)
+                {
+                    <MudProgressCircular Size="Size.Small" Class="ms-2" />
+                }
+
+                @if (weatherData is null)
+                {
+                    <MudPaper Class="fav-city-section mb-4 px-2 py-4" Elevation="0" Style="border-radius: 20px; background: #ffffff;">
+                        <MudText Typo="Typo.h5" Class="mb-6" Style="color: #000000; font-size: 1.8rem;">
+                            <MudIcon Icon="@Icons.Material.Filled.LocationCity" Color="Color.Primary" />
+                            Favourite Cities
+                        </MudText>
+
+                        @if (favourites == null)
+                        {
+                            <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Medium" Class="my-12" />
+                        }
+                        else if (favourites.Count == 0)
+                        {
+                            <MudAlert Severity="Severity.Info" Variant="Variant.Filled">No favourite cities added yet.</MudAlert>
+                        }
+                        else
+                        {
+                            <MudGrid Spacing="3" Class="justify-start">
+                                @foreach (var favourite in favourites)
+                                {
+                                    var imageUrl = cityImageUrls.TryGetValue(favourite.City, out var url) ? url : "/images/placeholder.png";
+                                    var style = $"background-image: url('{imageUrl}'); background-size: cover; background-position: center; aspect-ratio: 1 / 1;";
+                                    var cityWeatherData = cityWeather.TryGetValue(favourite.City, out var w) ? w : (null, null);
+
+                                    <MudItem xs="12" sm="6" md="4" lg="3">
+                                        <MudCard Style="@style"
+                                                 Class="fav-city-card"
+                                                 @onclick="@(() => LoadWeatherForCity(favourite.City))">
+                                            <div class="fav-city-card-content">
+                                                <MudText Typo="Typo.h6" Style="color: #000000; font-size: 1.5rem;">@favourite.City</MudText>
+                                                @if (cityWeatherData.Item1 is not null)
+                                                {
+                                                    <MudText Typo="Typo.body2" Style="color: #000000; font-size: 1rem;">@cityWeatherData.Item1°C | @cityWeatherData.Item2</MudText>
+                                                }
+                                            </div>
+                                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                           Color="Color.Error"
+                                                           Size="Size.Small"
+                                                           Class="fav-delete-icon"
+                                                           OnClick="@(() => RemoveFavourite(favourite.City))"
+                                                           OnClick:stopPropagation="true" />
+                                        </MudCard>
+                                    </MudItem>
+                                }
+                            </MudGrid>
+                        }
+                    </MudPaper>
+                }
+                else
+                {
+                    <!-- City Image with Weather Overlay -->
+                    <MudPaper Class="pa-0 mb-4" Elevation="3" Style="background: #ffffff; position: relative;">
+                        <div class="city-image-container">
+                            <img src="@weatherData.Current.ImageUrl" alt="City image" class="city-image" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Favorite"
+                                           Color="Color.Error"
+                                           Size="Size.Large"
+                                           Class="fav-icon" 
+                                           OnClick="AddFavouriteCity" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Lightbulb"
+                                           Color="Color.Primary"
+                                           Size="Size.Medium"
+                                           Class="recommendation-icon" />
+                            <div class="recommendation-text">
+                                <MudIcon Icon="@GetRecommendationIcon(GetRecommendations().FirstOrDefault())" />
+                                <span>@GetRecommendations().FirstOrDefault() ?? "The weather looks fine. Have a great day!"</span>
+                            </div>
+                            <div class="weather-overlay">
+                                <div class="weather-header">
+                                    <div style="display: flex; align-items: center; gap: 16px;">
+                                        <img src="@($"https://openweathermap.org/img/wn/{weatherData.Current.Icon}@2x.png")" alt="Weather icon" class="weather-icon" />
+                                        <div>
+                                            <h5 class="city">@weatherData.Current.City</h5>
+                                            <p class="temperature">@FormatTemp(weatherData.Current.Temperature)</p>
+                                            <p class="description">@weatherData.Current.Description</p>
+                                            <p class="feels-like">Feels like: @FormatTemp(weatherData.Current.FeelsLike)</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="weather-details">
+                                    <div class="weather-detail">
+                                        <MudIcon Icon="@Icons.Material.Filled.WaterDrop" />
+                                        <span>Humidity: @weatherData.Current.Humidity%</span>
+                                    </div>
+                                    <div class="weather-detail">
+                                        <MudIcon Icon="@Icons.Material.Filled.Air" />
+                                        <span>Wind: @weatherData.Current.WindSpeed km/h</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </MudPaper>
+
+                    <!-- AQI Section -->
+                    @if (weatherData.AirQuality != null)
+                    {
+                        <div class="aqi-section">
+                            <MudGrid>
+                                <MudItem xs="12" sm="6">
+                                    <MudPaper Class="aqi-content">
+                                        <MudText Typo="Typo.subtitle1" Class="mb-2" Style="color: black;">Overall AQI</MudText>
+                                        <div style="display: flex; align-items: center; margin-bottom: 4px;">
+                                            <div class="aqi-circle" style="background-color: @(GetAqiColor(weatherData.AirQuality.Aqi));">
+                                                @weatherData.AirQuality.Aqi
+                                            </div>
+                                            <MudText Typo="Typo.subtitle1" Class="aqi-level">@GetAqiLevel(weatherData.AirQuality.Aqi)</MudText>
+                                        </div>
+                                        <MudDivider Class="aqi-divider" />
+                                        <MudGrid>
+                                            @foreach (var pollutant in GetPollutants())
+                                            {
+                                                <MudItem xs="6">
+                                                    <MudText Typo="Typo.body2" Class="aqi-pollutant"><b>@pollutant.Name:</b> @($"{pollutant.Value:F2} µg/m³")</MudText>
+                                                </MudItem>
+                                            }
+                                        </MudGrid>
+                                    </MudPaper>
+                                </MudItem>
+                                <MudItem xs="12" sm="6">
+                                    <MudPaper Class="aqi-chart-container">
+                                        <MudChart ChartType="@MudBlazor.ChartType.Donut"
+                                                  InputData="@GetAqiData()"
+                                                  InputLabels="@GetAqiLabels()"
+                                                  Width="220px"
+                                                  Height="220px" />
+                                    </MudPaper>
+                                </MudItem>
+                            </MudGrid>
+                        </div>
+                    }
+                }
+            </MudContainer>
+        </div>
+    </div>
+
+    <!-- Forecasts Container -->
+    <div class="forecasts-container">
+        @if (weatherData is not null && (weatherData.Hourly is not null || weatherData.Daily is not null))
+        {
+            <MudCard Class="combined-forecast-card">
+                <!-- Hourly Forecast Section -->
+                @if (weatherData.Hourly is not null)
+                {
+                    <div class="hourly-forecast-section">
+                        <MudText Typo="Typo.subtitle1" Class="mb-2" Style="color: #000000; font-size: 18px;">Hourly Forecast</MudText>
+                        <div class="forecast-container">
+                            @foreach (var hourlyForecast in weatherData.Hourly.Take(12))
+                            {
+                                <MudPaper Elevation="1" Class="mud-paper mud-elevation-1 pa-1 hover-forecast-card">
+                                    <MudText Typo="Typo.caption" Style="color: #000000; font-size: 1rem;">@hourlyForecast.Time.ToString("hh tt")</MudText>
+                                    <img src="@($"https://openweathermap.org/img/wn/{hourlyForecast.Icon}.png")" width="40" alt="Hourly weather icon" />
+                                    <MudText Typo="Typo.body1" Style="color: #000000; font-size: 1.1rem;">@FormatTemp(hourlyForecast.Temperature)</MudText>
+                                </MudPaper>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <!-- Daily Forecast Section -->
+                @if (weatherData.Daily is not null)
+                {
+                    <div class="daily-forecast-section">
+                        <MudText Typo="Typo.subtitle1" Class="mb-2" Style="color: #000000; font-size: 18px;">Daily Forecast</MudText>
+                        @foreach (var dailyForecast in weatherData.Daily)
+                        {
+                            <MudCard Class="daily-forecast-card">
+                                <MudCardContent Class="forecast-content">
+                                    <img src="@($"https://openweathermap.org/img/wn/{dailyForecast.Icon}@2x.png")" class="weather-icon" alt="Daily weather icon" />
+                                    <MudText Typo="Typo.h6" Class="forecast-date" Style="color: #000000; font-size: 1.15rem;">@dailyForecast.Date.ToString("ddd, MMM dd")</MudText>
+                                    <MudText Typo="Typo.body2" Class="description" Style="color: #000000; font-size: 1rem;">@dailyForecast.Description</MudText>
+                                    <div class="temp-data">
+                                        <MudText Typo="Typo.body2" Style="color: #000000; font-size: 1rem;">Min: @FormatTemp(dailyForecast.MinTemperature)</MudText>
+                                        <MudText Typo="Typo.body2" Style="color: #000000; font-size: 1rem;">Max: @FormatTemp(dailyForecast.MaxTemperature)</MudText>
+                                    </div>
+                                </MudCardContent>
+                            </MudCard>
+                        }
+                    </div>
+                }
+            </MudCard>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public string city { get; set; } = string.Empty;
+
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public string? CityFromQuery { get; set; }
+
+    private WeatherResponse? weatherData;
+    private bool isLoading = false;
+    private bool isFahrenheit = false;
+
+    private List<SearchHistory>? searchHistory;
+    private List<FavouriteCity>? favourites;
+    private Dictionary<string, string> cityImageUrls = new();
+    private Dictionary<string, (string Temperature, string Description)> cityWeather = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await SupabaseAuthService.GetUserAsync();
+        if (user == null) return;
+
+        var email = user.email;
+        searchHistory = await UserDataService.GetSearchHistoryAsync(email);
+        favourites = await UserDataService.GetFavouriteCitiesAsync(email);
+
+        var allCities = favourites?.Select(f => f.City).Distinct().ToList() ?? new();
+        foreach (var city in allCities)
+        {
+            var imageUrl = await UnsplashService.GetCityImageUrlAsync(city);
+            cityImageUrls[city] = string.IsNullOrEmpty(imageUrl) ? "/images/placeholder.png" : imageUrl;
+
+            var cityWeatherData = await UserDataService.GetCityWeatherAsync(city);
+            cityWeather[city] = (cityWeatherData.Temperature.ToString("0.#"), cityWeatherData.Description);
+        }
+
+        if (!string.IsNullOrWhiteSpace(city))
+        {
+            await GetWeatherData();
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task GetWeatherData()
+    {
+        if (string.IsNullOrWhiteSpace(city)) return;
+
+        isLoading = true;
+        try
+        {
+            weatherData = await Http.GetFromJsonAsync<WeatherResponse>($"api/weather/city/{city}");
+
+            if (weatherData != null)
+            {
+                if (weatherData.Hourly != null)
+                {
+                    weatherData.Hourly = weatherData.Hourly
+                        .OrderBy(h => h.Time)
+                        .Take(12)
+                        .ToList();
+                }
+
+                if (weatherData.Daily != null)
+                {
+                    weatherData.Daily = weatherData.Daily
+                        .OrderBy(d => d.Date)
+                        .ToList();
+                }
+
+                var user = await SupabaseAuthService.GetUserAsync();
+                if (user != null)
+                {
+                    await UserDataService.AddSearchHistoryAsync(new SearchHistory
+                    {
+                        UserEmail = user.email ?? "",
+                        City = city,
+                        SearchedAt = DateTime.UtcNow
+                    });
+                    searchHistory = await UserDataService.GetSearchHistoryAsync(user.email);
+                }
+            }
+            else
+            {
+                Snackbar.Add("City not found. Please try another city.", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"❌ Error: {ex.Message}");
+            weatherData = null;
+            Snackbar.Add("City not found. Please try another city.", Severity.Error);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task AddFavouriteCity()
+    {
+        var user = await SupabaseAuthService.GetUserAsync();
+        if (user == null || weatherData?.Current?.City == null) return;
+
+        var cityName = weatherData.Current.City;
+        if (favourites?.Any(f => f.City.Equals(cityName, StringComparison.OrdinalIgnoreCase)) == true)
+        {
+            Snackbar.Add($"{cityName} is already in your favorites.", Severity.Warning);
+            return;
+        }
+
+        await UserDataService.AddFavouriteCityAsync(new FavouriteCity
+        {
+            UserEmail = user.email,
+            City = cityName
+        });
+
+        favourites = await UserDataService.GetFavouriteCitiesAsync(user.email);
+        Snackbar.Add($"{cityName} added to your favorites!", Severity.Success);
+    }
+
+    private async Task RemoveFavourite(string city)
+    {
+        var user = await SupabaseAuthService.GetUserAsync();
+        if (user == null) return;
+
+        await UserDataService.RemoveFavouriteCityAsync(user.email, city);
+        favourites = await UserDataService.GetFavouriteCitiesAsync(user.email);
+        Snackbar.Add($"{city} removed from your favorites.", Severity.Info);
+    }
+
+    private void NavigateToWeather(string city)
+    {
+        NavigationManager.NavigateTo($"/weather?city={Uri.EscapeDataString(city)}");
+    }
+
+    private string FormatTemp(double celsius)
+    {
+        if (isFahrenheit)
+        {
+            var fahrenheit = (celsius * 9 / 5) + 32;
+            return $"{fahrenheit:0.0}°F";
+        }
+        return $"{celsius:0.0}°C";
+    }
+
+    private double[] GetAqiData() => weatherData?.AirQuality is null
+        ? new double[8]
+        : new[]
+        {
+            weatherData.AirQuality.Co,
+            weatherData.AirQuality.No,
+            weatherData.AirQuality.No2,
+            weatherData.AirQuality.O3,
+            weatherData.AirQuality.So2,
+            weatherData.AirQuality.Nh3,
+            weatherData.AirQuality.Pm2_5,
+            weatherData.AirQuality.Pm10
+        };
+
+    private string[] GetAqiLabels() => new[] { "CO", "NO", "NO₂", "O₃", "SO₂", "NH₃", "PM2.5", "PM10" };
+
+    private string GetAqiLevel(int aqi) => aqi switch
+    {
+        1 => "Good",
+        2 => "Fair",
+        3 => "Moderate",
+        4 => "Poor",
+        5 => "Very Poor",
+        _ => "Unknown"
+    };
+
+    private string GetAqiColor(int aqi) => aqi switch
+    {
+        1 => "#00C853",
+        2 => "#FFD600",
+        3 => "#FF6D00",
+        4 => "#D32F2F",
+        5 => "#6A1B9A",
+        _ => "#9E9E9E"
+    };
+
+    private List<(string Name, double Value)> GetPollutants()
+    {
+        var aq = weatherData?.AirQuality;
+        if (aq == null) return new();
+
+        return new()
+        {
+            ("CO", aq.Co),
+            ("NO", aq.No),
+            ("NO₂", aq.No2),
+            ("O₃", aq.O3),
+            ("SO₂", aq.So2),
+            ("NH₃", aq.Nh3),
+            ("PM2.5", aq.Pm2_5),
+            ("PM10", aq.Pm10)
+        };
+    }
+
+    private List<string> GetRecommendations()
+    {
+        var recommendations = weatherData?.Current?.Recommendations?.ToList() ?? new List<string>();
+        const string defaultRecommendation = "The weather looks fine. Have a great day!";
+
+        if (weatherData?.Current != null)
+        {
+            var temp = weatherData.Current.Temperature;
+            var description = weatherData.Current.Description?.ToLower() ?? "";
+            var humidity = weatherData.Current.Humidity;
+
+            if (description.Contains("rain"))
+            {
+                recommendations.Add("Bring an umbrella and wear waterproof shoes.");
+            }
+            else if (description.Contains("clear") && temp > 20)
+            {
+                recommendations.Add("Perfect for a picnic or outdoor walk!");
+            }
+            else if (temp < 10)
+            {
+                recommendations.Add("Bundle up with a warm coat and scarf.");
+            }
+            else if (humidity > 70)
+            {
+                recommendations.Add("Stay hydrated and avoid heavy outdoor activity.");
+            }
+        }
+
+        if (!recommendations.Contains(defaultRecommendation) && recommendations.Count == 0)
+        {
+            recommendations.Add(defaultRecommendation);
+        }
+
+        return recommendations;
+    }
+
+    private string GetRecommendationIcon(string recommendation)
+    {
+        if (recommendation.Contains("umbrella"))
+            return Icons.Material.Filled.Umbrella;
+        else if (recommendation.Contains("picnic"))
+            return Icons.Material.Filled.WbSunny;
+        else if (recommendation.Contains("coat"))
+            return Icons.Material.Filled.AcUnit;
+        else if (recommendation.Contains("hydrated"))
+            return Icons.Material.Filled.WaterDrop;
+        else
+            return Icons.Material.Filled.Info;
+    }
+
+    private async Task LoadWeatherForCity(string selectedCity)
+    {
+        city = selectedCity;
+        await GetWeatherData();
+    }
+
+    private async Task SearchCity()
+    {
+        if (!string.IsNullOrWhiteSpace(city))
+        {
+            await GetWeatherData();
+        }
+        else
+        {
+            Snackbar.Add("Please enter a city name.", Severity.Warning);
+        }
+    }
+}
